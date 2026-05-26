@@ -1,0 +1,49 @@
+name: publish
+
+# Build sdist + wheel and publish to PyPI via Trusted Publishing (OIDC).
+# Triggered by pushing a version tag matching v*. The PyPI side is configured
+# as a pending publisher at https://pypi.org/manage/account/publishing/ with
+# project name "vrty", owner "Sundeyp", repo "vrty", workflow file
+# "publish.yml", environment "pypi".
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+jobs:
+  publish:
+    name: build + publish to PyPI
+    runs-on: ubuntu-22.04
+    environment:
+      name: pypi
+      url: https://pypi.org/project/vrty/
+    permissions:
+      id-token: write   # required for OIDC trusted publishing
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11.9'
+
+      - name: Build sdist and wheel
+        run: |
+          python -m pip install --upgrade pip build
+          python -m build
+          ls -la dist/
+
+      - name: Smoke-test the wheel installs and scores
+        run: |
+          python -m venv /tmp/install_check
+          /tmp/install_check/bin/pip install --no-index --find-links dist/ vrty
+          /tmp/install_check/bin/vrty --version
+          /tmp/install_check/bin/vrty \
+            --prompt "What is the capital of France?" \
+            --response "Paris is the capital of France."
+
+      - name: Publish to PyPI
+        uses: pypa/gh-action-pypi-publish@release/v1
