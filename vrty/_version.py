@@ -5,4 +5,4 @@ re-export it and other modules (``composite.py``, ``data_loader.py``) can
 import it without circular-import risk.
 """
 
-__version__ = "1.0.0"
+__version__ = "1.0.1"

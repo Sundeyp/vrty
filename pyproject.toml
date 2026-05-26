@@ -13,7 +13,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "vrty"
-version = "1.0.0"
+version = "1.0.1"
 description = "Deterministic LLM-output quality scoring in milliseconds. No AI judge in the loop."
 readme = "README.md"
 # Pinned to 3.11.x — the only line for which byte-identical scores are

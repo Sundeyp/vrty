@@ -6,7 +6,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Runtime deps: 0](https://img.shields.io/badge/runtime%20deps-0-brightgreen.svg)](pyproject.toml)
 
-**The deterministic, zero-dependency LLM evaluator. Sub-millisecond, no API key, byte-identical across runs.**
+**The deterministic, zero-dependency LLM evaluator. Single-digit milliseconds, no API key, byte-identical across runs.**
 
 *A stdlib alternative to ROUGE for no-reference scoring, and a sanity layer
 in front of GPT-as-judge when reproducibility matters.*
@@ -107,7 +107,7 @@ explicitly post-v1.0.
     "completeness": "Completeness: 1.00 - most of the prompt's key terms appear in the response.",
     "conciseness":  "Conciseness: 0.50 - response has moderate information density."
   },
-  "vrty_version": "1.0.0",
+  "vrty_version": "1.0.1",
   "idf_sha256":      "0e475bcaa5524d1e26cbb166bb5c138e37f87e1e47b75e6506c6460a94259fd2",
   "weights":         {"relevance": 0.35, "coherence": 0.20, "completeness": 0.30, "conciseness": 0.15}
 }

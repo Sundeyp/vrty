@@ -146,7 +146,7 @@ class TestVrtyScoreObject:
 
     def test_provenance_fields_present_and_correct(self):
         r = score("cat", "dog")
-        assert r.vrty_version == __version__ == "1.0.0"
+        assert r.vrty_version == __version__
         assert len(r.idf_sha256) == 64
         assert r.idf_sha256 == IDF_DATA_SHA256
 
