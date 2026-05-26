@@ -1,4 +1,4 @@
-# VERITAS v1.0 — Scope Lock
+# VRTY v1.0 — Scope Lock
 
 **Locked on:** 23 May 2026
 **Rule:** Nothing in this document changes until v1.0 has shipped publicly and been installed by at least one stranger. If you want to change scope, you must first ship.
@@ -7,7 +7,7 @@
 
 ## The one sentence
 
-> VERITAS gives any LLM output a reproducible 0.0–1.0 quality score in milliseconds, using only deterministic math — no AI judge in the loop.
+> VRTY gives any LLM output a reproducible 0.0–1.0 quality score in milliseconds, using only deterministic math — no AI judge in the loop.
 
 If a feature cannot be justified by that sentence, it does not go in v1.0.
 

@@ -6,12 +6,24 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Runtime deps: 0](https://img.shields.io/badge/runtime%20deps-0-brightgreen.svg)](pyproject.toml)
 
-**Deterministic LLM-output quality scoring in milliseconds. No AI judge in the loop.**
+**The deterministic, zero-dependency LLM evaluator. Sub-millisecond, no API key, byte-identical across runs.**
+
+*A stdlib alternative to ROUGE for no-reference scoring, and a sanity layer
+in front of GPT-as-judge when reproducibility matters.*
 
 VRTY scores a `(prompt, response)` pair on four standard, auditable
 dimensions and returns a single composite plus a per-dimension breakdown.
 Every formula is a textbook formula you can verify against a reference in
 five minutes. There is no LLM call anywhere in the scoring path.
+
+> **What VRTY does not do.** VRTY measures *surface text properties* —
+> vocabulary overlap, sentence flow, term coverage, information density.
+> **It does not check whether the answer is true.** A confident wrong answer
+> that echoes the prompt's vocabulary will score *higher* than a correct
+> one-word answer (see [Known properties and limitations](#known-properties-and-limitations):
+> `"London is the capital of France."` scores 0.879; `"Paris."` scores 0.350).
+> Use VRTY to catch malformed, off-topic, or padded output; pair it with a
+> fact-check or human review when correctness matters.
 
 ```python
 from vrty import score
@@ -22,6 +34,14 @@ print(result.explanations["relevance"])  # Relevance: 0.83 - response strongly o
 
 That is the entire 60-second example. Four lines, runs as-is, returns a
 score. No configuration, no API key.
+
+> **About that 0.865.** That number is what *factoid* prompts look like —
+> short prompt, short answer, heavy vocabulary overlap. Open-ended prompts
+> (customer support, instruction-following, prose drafts) typically score
+> **0.20 – 0.40** because the response is *expected* not to echo prompt
+> vocabulary. VRTY is calibrated *relative to a fixed prompt*, not as an
+> absolute quality threshold. See [Calibration bands](#calibration-bands)
+> below before setting CI gates.
 
 ---
 
@@ -119,6 +139,13 @@ Exit codes: `0` success, `1` I/O error, `2` argparse error.
 
 ## Benchmarks
 
+VRTY is not an embedding-based scorer; if you need semantic similarity that
+survives paraphrase, use **BERTScore** or **MoverScore**. VRTY is not n-gram
+precision against a reference; if you have reference answers, use **BLEU**
+or **ROUGE**. VRTY's niche is *no-reference, no-model, deterministic*
+scoring — the gap ROUGE leaves when you don't have a gold reference, and
+the gap GPT-as-judge leaves when you need reproducibility.
+
 Reproducibility, cost, and latency vs ROUGE and LLM-as-judge. VRTY and
 ROUGE were measured on the same machine with the same 1000 synthetic
 (prompt, response) pairs per response-size bucket; reproduce via
@@ -144,6 +171,26 @@ venv with `vrty` and `rouge-score==0.1.2` installed.
 VRTY is roughly **9–10× faster than ROUGE** at every input size in this
 table because the scoring path is pure stdlib with no regex-based stemmer
 and no sentence-pair grid construction.
+
+---
+
+## Calibration bands
+
+Expected composite ranges by prompt type, observed across realistic input.
+Use these to set CI gates and user-facing displays — do not assume a single
+threshold works across prompt types.
+
+| Prompt type | Typical composite | Use the score as |
+|---|---|---|
+| Factoid Q&A where the answer echoes prompt vocabulary (`"capital of France?"` → `"Paris is the capital of France."`) | 0.70 – 0.90 | Absolute threshold viable |
+| Customer-support / instruction-following | 0.20 – 0.40 | Relative delta from a baseline answer on the *same* prompt |
+| Open-ended prose (email drafts, summaries) | 0.15 – 0.35 | Relative delta only |
+| Repetition / padding spam with OOV technical terms | can score 0.60+ | Catch by pairing with a length / repetition sanity check |
+
+**Practical rule.** Compute a baseline composite on a known-good response
+to your prompt, then gate on `score >= baseline * k` for some
+`k ∈ [0.7, 0.9]`. Do not gate on `composite > 0.8` as an absolute — that
+will fire false-negative on obviously-fine open-ended responses.
 
 ---
 
@@ -191,7 +238,7 @@ docker run --rm vrty:1.0.0 \
 ## Known properties and limitations
 
 **Read this section before integrating VRTY into anything load-bearing.**
-Six honest limitations of the v1.0 design.
+Seven honest limitations of the v1.0 design.
 
 ### 1. VRTY scores surface properties, not factual correctness
 
@@ -250,7 +297,19 @@ length keeps growing. This is a known property of the type–token ratio
 directly comparable on conciseness alone; interpret the conciseness score
 together with the other dimensions and the response length.
 
-### 6. The bundled IDF corpus is 19th-century English literature
+### 6. Repetition can score high when prompt terms are out-of-corpus
+
+Because OOV tokens receive maximum IDF weight (limitation 4 above) and
+conciseness is a type–token ratio (limitation 5), a response that *repeats*
+OOV technical terms (e.g. `"multi-head multi-head attention attention
+attention transformer transformer transformer."` against a transformer-
+architecture prompt) can score *higher* than a substantive paragraph on the
+same prompt. Mitigation: combine the VRTY composite with a basic length /
+repetition sanity check, or treat the composite as one signal among
+several. This is a known property of TF·IDF-family scorers, not unique to
+VRTY.
+
+### 7. The bundled IDF corpus is 19th-century English literature
 
 IDF weights are computed from ten US-public-domain Project Gutenberg books
 (Austen, Melville, Shelley, Doyle, Stoker, Carroll, Wilde, Dickens, Wells,
