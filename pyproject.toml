@@ -1,0 +1,60 @@
+# VRTY v1.0 package metadata.
+#
+# Setuptools backend (boring, well-deployed). Zero third-party runtime
+# dependencies — the scoring path is pure stdlib, and this is load-bearing
+# for the determinism guarantee. Adding a runtime dependency requires a
+# version bump and an update to the determinism claims in the README.
+
+[build-system]
+# setuptools >=77 is required for PEP 639 SPDX license expressions
+# (the ``license = "MIT"`` string form below).
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vrty"
+version = "1.0.0"
+description = "Deterministic LLM-output quality scoring in milliseconds. No AI judge in the loop."
+readme = "README.md"
+# Pinned to 3.11.x — the only line for which byte-identical scores are
+# asserted in CI. 3.12+ is likely to work but unverified for v1.0.
+requires-python = ">=3.11,<3.12"
+# PEP 639 SPDX expression. The MIT classifier is intentionally omitted —
+# PEP 639 deprecates the ``License :: ...`` classifier strings once an
+# SPDX expression is present, and modern setuptools warns about the duplicate.
+license = "MIT"
+license-files = ["LICENSE"]
+keywords = ["llm", "evaluation", "scoring", "tf-idf", "deterministic"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Text Processing :: Linguistic",
+]
+dependencies = []  # zero runtime deps — see comment at top of file
+
+[project.optional-dependencies]
+dev = [
+    "pytest==8.3.3",
+]
+
+[project.scripts]
+# Registers the `vrty` console-script entry point. After `pip install
+# vrty`, running `vrty --help` invokes vrty.cli.main directly.
+vrty = "vrty.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/sundeyp/vrty"
+Repository = "https://github.com/sundeyp/vrty"
+Issues = "https://github.com/sundeyp/vrty/issues"
+
+[tool.setuptools]
+packages = ["vrty", "vrty.data"]
+include-package-data = true
+
+[tool.setuptools.package-data]
+# Ship the frozen IDF binary; importlib.resources reads it at runtime and
+# the SHA-256 check verifies it has not been tampered with.
+"vrty.data" = ["idf.json.gz"]

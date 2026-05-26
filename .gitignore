@@ -1,0 +1,33 @@
+# Python build / install artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+build/
+dist/
+wheels/
+*.whl
+
+# Virtual envs
+.venv/
+venv/
+env/
+
+# Test caches
+.pytest_cache/
+.hypothesis/
+.coverage
+htmlcov/
+.tox/
+
+# Editor / OS
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+
+# IDF corpus raw books — rebuildable from tools/build_idf.py and the corpus
+# manifest baked into the shipped vrty/data/idf.json.gz. 6+ MB of public-
+# domain text; no need to commit.
+corpus_build/raw/

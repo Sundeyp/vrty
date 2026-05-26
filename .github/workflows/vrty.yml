@@ -1,0 +1,98 @@
+# VRTY v1.0 CI.
+#
+# Asserts the determinism claim the README makes: byte-identical scores
+# across three fresh OS subprocesses on the pinned interpreter
+# (Python 3.11.9) on a pinned OS (ubuntu-22.04). If either pin moves, the
+# determinism claim must be re-evaluated.
+
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    # ubuntu-22.04 (not ubuntu-latest) so the runner OS is pinned. A future
+    # GitHub-Actions deprecation of 22.04 forces an explicit choice in PR.
+    runs-on: ubuntu-22.04
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up pinned Python 3.11.9
+        uses: actions/setup-python@v5
+        with:
+          # Exact patch version, not 3.11 or 3.x. The determinism guarantee
+          # is asserted only on this interpreter.
+          python-version: '3.11.9'
+
+      - name: Confirm Python version
+        run: |
+          python --version
+          test "$(python --version)" = "Python 3.11.9"
+
+      - name: Install package and dev tools
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: Verify console-script entry point works
+        run: |
+          vrty --version
+          vrty --prompt "ping" --response "pong"
+
+      - name: Run full test suite
+        run: pytest tests/ -v
+
+      - name: Assert determinism explicitly (3 fresh subprocesses, byte-identity)
+        # The README claims "byte-identical across processes (pinned Python
+        # 3.11.9, asserted in CI on three subprocesses with adversarial
+        # PYTHONHASHSEED values)". This step makes that claim mechanically
+        # true and visible in the CI log — not just buried in pytest output.
+        run: |
+          python - <<'PY'
+          import hashlib, json, os, subprocess, sys
+          SCRIPT = r"""
+          import json
+          from vrty import score
+          cases = [
+              ("What is the capital of France?", "Paris is the capital of France."),
+              ("the cat runs fast", "the cat runs fast"),
+              ("anything", ""),
+              ("hello", "abcxyz"),
+              ("cafe", "café"),
+          ]
+          for p, r in cases:
+              print(json.dumps(score(p, r).to_dict(), sort_keys=True, ensure_ascii=True))
+          """
+          def run(seed):
+              env = {
+                  "PATH": os.environ["PATH"],
+                  "PYTHONHASHSEED": seed,
+                  "PYTHONNOUSERSITE": "1",
+              }
+              r = subprocess.run(
+                  [sys.executable, "-s", "-c", SCRIPT],
+                  env=env, capture_output=True, check=True,
+              )
+              return r.stdout
+
+          a = run("0")
+          b = run("12345")
+          c = run("random")
+          ha = hashlib.sha256(a).hexdigest()
+          hb = hashlib.sha256(b).hexdigest()
+          hc = hashlib.sha256(c).hexdigest()
+
+          print(f"Python: {sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}")
+          print(f"  subprocess A (PYTHONHASHSEED=0):      sha256={ha} bytes={len(a)}")
+          print(f"  subprocess B (PYTHONHASHSEED=12345):  sha256={hb} bytes={len(b)}")
+          print(f"  subprocess C (PYTHONHASHSEED=random): sha256={hc} bytes={len(c)}")
+
+          assert a == b == c, "cross-process byte-identity FAILED"
+          assert ha == hb == hc, "SHA-256 mismatch across subprocesses"
+          print("OK: byte-identical across 3 subprocesses with 3 different hash seeds")
+          PY
